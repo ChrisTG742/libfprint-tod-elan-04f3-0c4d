@@ -3,7 +3,7 @@
 Languages: English first, then [Español](#español). License: LGPL-2.1-or-later.
 
 Makes the ELAN `04f3:0c4d` fingerprint reader (bcdDevice `0x2410`, Lenovo IdeaPad 5 14IAL7 and similar
-2022 Lenovo laptops) work on Linux: enroll from KDE Plasma or GNOME settings, unlock the screen and use
+2022 Lenovo laptops; bcdDevice `0x0401`, Lenovo ThinkBook 14s Yoga ITL) work on Linux: enroll from KDE Plasma or GNOME settings, unlock the screen and use
 `sudo` with your finger. The password always keeps working.
 
 **Why:** with stock libfprint the built-in `elan` driver claims this reader but enrolling fails with
@@ -15,9 +15,9 @@ Makes the ELAN `04f3:0c4d` fingerprint reader (bcdDevice `0x2410`, Lenovo IdeaPa
 ## 1. Check that you have this reader
 
     lsusb -d 04f3:0c4d                                   # must list the ELAN device
-    lsusb -v -d 04f3:0c4d 2>/dev/null | grep bcdDevice   # must say 24.10
+    lsusb -v -d 04f3:0c4d 2>/dev/null | grep bcdDevice   # must say 24.10 or 4.01
 
-Other revisions are left alone (the module only claims `0x2410`).
+Other revisions are left alone (the module only claims `0x2410` and `0x0401`).
 
 ## 2. Install (Ubuntu 26.04, Kubuntu, amd64)
 
@@ -25,7 +25,7 @@ Download the `.deb` from [Releases](../../releases/latest) and install it with a
 `libfprint-2-tod1` and the OpenCV runtime libraries:
 
     sudo apt install ./libfprint-2-tod1-elan0c4d_*_amd64.deb
-    fprintd-list $USER        # must name "ELAN 04f3:0c4d (rev 0x2410)"
+    fprintd-list $USER        # must name "ELAN 04f3:0c4d"
 
 ## 3. Enroll your finger
 
@@ -76,6 +76,28 @@ centered" means cover the whole sensor. Prints made with the old `elan` driver m
 - Measured on the real sensor: another finger never exceeded 3 consistent matches (threshold 8); the
   enrolled finger was accepted on 9 of 13 fresh touches.
 
+## Revision 0x0401 (Lenovo ThinkBook 14s Yoga ITL)
+
+Same protocol and geometry as `0x2410` (150x52, same init answers, same non-SGX session); four
+differences are handled per revision or for both:
+
+- **Calibration (0x0401 only).** Polling `40 23` every 10 ms often never reached `0x03`, so open
+  and every capture failed ("enroll-disconnected"). Like libfprint's `elan` driver, the module now
+  reads the bridge mean (`40 24`) and one empty frame and calibrates only when they differ by more
+  than 500 (measured: 3172 vs about 3220, so almost never), never while a finger is on the
+  sensor, and polls every 50 ms.
+- **Enroll coverage (0x0401 only):** 0.70 instead of 0.80; 20 of 35 refused touches were at 0.70-0.79.
+- **Area already enrolled (both):** a touch is compared with every accepted touch; at 40 or more
+  consistent matches it is refused as "remove and retry" (at most 2 times in a row), so the
+  enroll spreads over the whole finger.
+- **Finger status (both):** fprintd's `finger-needed` / `finger-present` now follow the sensor, so
+  clients can say when to touch. `packaging/fprintd-enroll-prompt` does that on the command line.
+
+Measured on one 0x0401 unit (Linux Mint 22.3, libfprint 1.94.7+tod1): enroll in under a minute from
+the command line and from Mint's Fingerprints app (Fingwit); the enrolled finger matched 9 of 10
+fresh touches (scores 6-32, median 26, threshold 8); other fingers 0 of 30 (scores 0-3); fingerprint
+unlock at the lock screen works.
+
 ## Build from source
 
     sudo apt install libfprint-2-tod-dev libopencv-dev meson ninja-build
@@ -91,12 +113,13 @@ The tests use a scripted sensor and synthetic data (no biometric data) and pass 
 
 Idioma: es-CO
 
-**Guía rápida:** comprobar el lector (`lsusb -v -d 04f3:0c4d | grep bcdDevice` debe decir 24.10),
+**Guía rápida:** comprobar el lector (`lsusb -v -d 04f3:0c4d | grep bcdDevice` debe decir 24.10 o 4.01),
 instalar el `.deb` de Releases con `sudo apt install ./libfprint-2-tod1-elan0c4d_*_amd64.deb`, y
 registrar el dedo en Preferencias del sistema → Usuarios → "Configurar la autenticación por huella
 dactilar…" → Añadir. El detalle de cada paso está abajo.
 
-Módulo externo (TOD) de libfprint para el lector de huellas ELAN 04f3:0c4d, revisión bcdDevice 0x2410.
+Módulo externo (TOD) de libfprint para el lector de huellas ELAN 04f3:0c4d, revisiones bcdDevice 0x2410 y
+0x0401 (Lenovo ThinkBook 14s Yoga ITL; ver la sección en inglés "Revision 0x0401").
 Es la capa de protocolo portada a C desde la referencia en Python, más un comparador de puntos clave
 (SIFT y RANSAC con OpenCV, la misma técnica que el SIGFM de libfprint para sensores pequeños).
 
@@ -104,7 +127,10 @@ Es la capa de protocolo portada a C desde la referencia en Python, más un compa
 
 - Compila con `-Wall -Werror` y exporta `fpi_tod_shared_driver_get_type` (`nm -D` lo muestra).
 - Es un `FpDevice` (no `FpImageDevice`): el sensor es de 150x52 y bozorth no sirve.
-- `usb_discover` devuelve 100 solo si `g_usb_device_get_release()` es 0x2410; en otra revisión devuelve 0.
+- `usb_discover` devuelve 100 solo si `g_usb_device_get_release()` es 0x2410 o 0x0401; en otra revisión devuelve 0.
+- En 0x0401 la calibración solo se hace cuando la media del puente (`40 24`) se aleja más de 500 de un
+  cuadro vacío, nunca con el dedo puesto, y se consulta cada 50 ms (como el driver `elan` de libfprint);
+  el enroll acepta cobertura desde 0,70.
 - Probado contra el lector real: un enroll completo (entonces de 12 toques), sin errores ni reinicios USB. Las pruebas
   automáticas usan un sensor simulado y texturas sintéticas, nunca huellas reales.
 - El enroll pide 20 toques, como un celular, y reporta cada uno a fprintd (KDE muestra el avance). Un toque
@@ -121,7 +147,7 @@ Es la capa de protocolo portada a C desde la referencia en Python, más un compa
 
 1. Descargar `libfprint-2-tod1-elan0c4d_<versión>_amd64.deb` de la sección Releases.
 2. Instalarlo: `sudo apt install ./libfprint-2-tod1-elan0c4d_*_amd64.deb`
-3. Comprobar: `fprintd-list $USER` debe nombrar "ELAN 04f3:0c4d (rev 0x2410)".
+3. Comprobar: `fprintd-list $USER` debe nombrar "ELAN 04f3:0c4d".
 4. Registrar el dedo: Preferencias del sistema → Usuarios → "Configurar la autenticación por huella
    dactilar…" → Añadir (en GNOME: Configuración → Usuarios → Inicio de sesión con huella).
 5. El bloqueo de pantalla de KDE ya acepta la huella. Para `sudo` y las ventanas de administrador, opcional:
