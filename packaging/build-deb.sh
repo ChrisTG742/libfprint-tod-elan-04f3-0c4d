@@ -45,7 +45,7 @@ Depends: libfprint-2-tod1 (>= $tod_min), libfprint-2-tod1 (<< $tod_max), $depend
 Section: libs
 Priority: optional
 Description: libfprint TOD driver for the ELAN 04f3:0c4d fingerprint reader
- Out-of-tree libfprint module for the ELAN 04f3:0c4d (bcdDevice 0x2410) found
+ Out-of-tree libfprint module for the ELAN 04f3:0c4d (bcdDevice 0x2410, 0x0401) found
  in Lenovo IdeaPad 5 14IAL7. Captures, enrolls in 12 touches and matches with
  SIFT keypoints. fprintd picks it over the built-in elan driver.
 CONTROL

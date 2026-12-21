@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: LGPL-2.1-or-later */
 /*
- * ELAN 04f3:0c4d (bcdDevice 0x2410): protocol constants, non-SGX route.
+ * ELAN 04f3:0c4d (bcdDevice 0x2410, 0x0401): protocol constants, non-SGX route.
  * Sequences follow the reference in Python (elan0c4d.py) and the notes of
  * the USB analysis. RUNIAP (42 01) and WDTRST (40 27) are NOT defined here
  * on purpose: elan0c4d-guard.c refuses them if anything ever builds them.
@@ -12,6 +12,7 @@
 #define ELAN_VID 0x04f3
 #define ELAN_PID 0x0c4d
 #define ELAN_RELEASE 0x2410
+#define ELAN_RELEASE_0401 0x0401   /* ThinkBook 14s Yoga ITL: same geometry and session route */
 
 #define ELAN_EP_OUT 0x01
 #define ELAN_EP_IMG 0x82
@@ -34,6 +35,9 @@
 #define ELAN_IMAGE_TIMEOUT_MS 4000
 #define ELAN_IMAGE_MAX_READS 20
 #define ELAN_CALIBRATION_POLLS 50
+#define ELAN_CALIBRATION_POLLS_0401 60      /* 3 s at 50 ms */
+#define ELAN_CALIBRATION_POLL_0401_MS 50    /* as libfprint's elan driver */
+#define ELAN_CALIBRATION_MAX_DELTA 500      /* as libfprint's elan driver */
 #define ELAN_CALIBRATION_POLL_MS 10
 #define ELAN_RELEASE_WAIT_MS 1500
 #define ELAN_RESEND_MS 50

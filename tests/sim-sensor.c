@@ -32,7 +32,8 @@ answer_info (guint8 *out)
   if (AFTER (0x40, 0x24))
     {
       sim->polls = 0;
-      out[0] = 1;
+      out[0] = sim->calib_mean ? sim->calib_mean >> 8 : 1;
+      out[1] = sim->calib_mean ? sim->calib_mean & 0xFF : 0;
       return 2;
     }
   if (AFTER (0x40, 0x23))

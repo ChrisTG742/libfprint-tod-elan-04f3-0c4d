@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: LGPL-2.1-or-later */
-/* FpDevice of the ELAN 04f3:0c4d (rev 0x2410): shared state of all state machines. */
+/* FpDevice of the ELAN 04f3:0c4d (rev 0x2410, 0x0401): shared state of all state machines. */
 #pragma once
 
 #include "drivers_api.h"
@@ -27,6 +27,7 @@ struct _FpiDeviceElan0c4d
   gint64         deadline_us;          /* end of the current capture attempt */
   gint           capture_timeout_ms;   /* 0 waits for a usable finger until cancelled */
   gint           finger_window_ms;     /* length of each 40 3f wait without a deadline */
+  guint16        release;              /* bcdDevice: selects the per-revision quirks */
   gboolean       claimed;              /* interface 0 is held by us */
   ElanEnrollment *enrollment;          /* stages of the running enroll, NULL otherwise */
 };

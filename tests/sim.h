@@ -16,6 +16,7 @@ typedef enum { SIM_EMPTY, SIM_FINGER, SIM_ZEROS, SIM_SATURATED, SIM_MOVED, SIM_P
 typedef struct
 {
   guint           ready_after;    /* polls of 40 23 answering 0x00 before 0x03 */
+  guint16         calib_mean;     /* answer to 40 24 (big endian); 0 keeps the old 01 00 */
   const SimImage *images;         /* answers to successive 00 09; the last one repeats */
   guint           n_images;
   gsize           image_chunk;    /* 0: whole image per read, else short reads of this size */

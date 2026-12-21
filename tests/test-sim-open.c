@@ -58,6 +58,54 @@ test_io_error_reopens (void)
   sim_end (dev);
 }
 
+/* rev 0x0401: the bridge mean matches the empty frame (about 3050), so 40 23 is never sent. */
+static void
+test_0401_skips_needless_calibration (void)
+{
+  SENSOR (.ready_after = 1, .calib_mean = 3050);
+  FpiDeviceElan0c4d *dev = sim_start (&s);
+  g_autoptr(GError) error = NULL;
+
+  dev->release = ELAN_RELEASE_0401;
+  error = run_open (dev);
+  g_assert_no_error (error);
+  g_assert_cmpstr (s.wire->str, ==, W_INIT " 4024 0009");
+  g_assert_cmpuint (sim_warnings (), ==, 0);
+  sim_end (dev);
+}
+
+/* rev 0x0401: a bridge mean far from the empty frame still calibrates. */
+static void
+test_0401_calibrates_when_needed (void)
+{
+  SENSOR (.ready_after = 1, .calib_mean = 256);
+  FpiDeviceElan0c4d *dev = sim_start (&s);
+  g_autoptr(GError) error = NULL;
+
+  dev->release = ELAN_RELEASE_0401;
+  error = run_open (dev);
+  g_assert_no_error (error);
+  g_assert_cmpstr (s.wire->str, ==, W_INIT " 4024 0009 4023 4023");
+  sim_end (dev);
+}
+
+/* rev 0x0401: a finger resting during the check never triggers a calibration. */
+static void
+test_0401_no_calibration_under_a_finger (void)
+{
+  static const SimImage finger[] = { SIM_FINGER };
+  SimSensor s = { .ready_after = 1, .calib_mean = 3050, .images = finger, .n_images = 1,
+                  .press = no_press, .n_press = 1 };
+  FpiDeviceElan0c4d *dev = sim_start (&s);
+  g_autoptr(GError) error = NULL;
+
+  dev->release = ELAN_RELEASE_0401;
+  error = run_open (dev);
+  g_assert_no_error (error);
+  g_assert_cmpstr (s.wire->str, ==, W_INIT " 4024 0009");
+  sim_end (dev);
+}
+
 /* A vanished device is never retried: one attempt, the error reaches the caller. */
 static void
 test_no_device_is_final (void)
@@ -81,5 +129,8 @@ main (int argc, char **argv)
   g_test_add_func ("/sim/open-timeout-recovery", test_timeout_recovery);
   g_test_add_func ("/sim/open-io-error-reopens", test_io_error_reopens);
   g_test_add_func ("/sim/open-no-device-is-final", test_no_device_is_final);
+  g_test_add_func ("/sim/open-0401-skips-needless-calibration", test_0401_skips_needless_calibration);
+  g_test_add_func ("/sim/open-0401-calibrates-when-needed", test_0401_calibrates_when_needed);
+  g_test_add_func ("/sim/open-0401-no-calibration-under-a-finger", test_0401_no_calibration_under_a_finger);
   return g_test_run ();
 }

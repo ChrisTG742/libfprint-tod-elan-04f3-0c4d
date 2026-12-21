@@ -46,8 +46,8 @@ elan_open (FpDevice *dev)
       return;
     }
   FPI_DEVICE_ELAN0C4D (dev)->claimed = TRUE;
-  g_info ("opening ELAN 04f3:0c4d rev 0x%04x",
-          g_usb_device_get_release (fpi_device_get_usb_device (dev)));
+  FPI_DEVICE_ELAN0C4D (dev)->release = g_usb_device_get_release (fpi_device_get_usb_device (dev));
+  g_info ("opening ELAN 04f3:0c4d rev 0x%04x", FPI_DEVICE_ELAN0C4D (dev)->release);
   fpi_ssm_start (elan_retry_ssm_new (dev, "open", elan_reinit_ssm_new, NULL, TRUE), open_done);
 }
 
