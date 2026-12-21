@@ -31,8 +31,8 @@ check (ElanSiftStatus status, gchar *message, GError **error)
     }
 }
 
-gboolean
-elan_match_enroll (const ElanFrame *frames, guint n_frames, GBytes **tmpl, GError **error)
+static gboolean
+build (const ElanFrame *frames, guint n_frames, GBytes **tmpl, GError **error)
 {
   g_autoptr(GPtrArray) images = g_ptr_array_new_with_free_func (g_free);
   ElanSiftStatus status;
@@ -50,10 +50,36 @@ elan_match_enroll (const ElanFrame *frames, guint n_frames, GBytes **tmpl, GErro
   /* Two statements: `message` is only set once the call has returned. */
   status = elan_sift_enroll ((const guint8 *const *) images->pdata, n_frames, frames[0].width,
                              frames[0].height, tmpl, &message);
-  if (!check (status, message, error))
+  return check (status, message, error);
+}
+
+gboolean
+elan_match_enroll (const ElanFrame *frames, guint n_frames, GBytes **tmpl, GError **error)
+{
+  if (!build (frames, n_frames, tmpl, error))
     return FALSE;
   g_message ("enroll: template of %u touches, %zu bytes", n_frames, g_bytes_get_size (*tmpl));
   return TRUE;
+}
+
+gboolean
+elan_match_overlap (const ElanFrame *enrolled, guint n_enrolled, const ElanFrame *probe,
+                    gint *best, GError **error)
+{
+  g_autoptr(GBytes) tmpl = NULL;
+  g_autofree guint8 *img = NULL;
+  ElanSiftStatus status;
+  gchar *message = NULL;
+
+  *best = 0;
+  if (n_enrolled == 0)
+    return TRUE;
+  if (!build (enrolled, n_enrolled, &tmpl, error))
+    return FALSE;
+  img = g_malloc ((gsize) probe->width * probe->height);
+  elan_quality_normalize (probe->pixels, probe->width, probe->height, img);
+  status = elan_sift_score (img, probe->width, probe->height, tmpl, best, &message);
+  return check (status, message, error);
 }
 
 gboolean

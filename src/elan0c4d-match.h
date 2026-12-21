@@ -30,5 +30,13 @@ typedef struct
  */
 gboolean elan_match_enroll (const ElanFrame *frames, guint n_frames, GBytes **tmpl, GError **error);
 
+/*
+ * Enroll guidance: the most consistent matches the probe has with any of the
+ * n_enrolled touches. A high score means the probe shows an area that is
+ * already enrolled. FALSE (with error) when no comparator is available.
+ */
+gboolean elan_match_overlap (const ElanFrame *enrolled, guint n_enrolled, const ElanFrame *probe,
+                             gint *best, GError **error);
+
 /* Compares a usable finger frame with a stored template; *matched only if TRUE is returned. */
 gboolean elan_match_verify (const ElanFrame *frame, GBytes *tmpl, gboolean *matched, GError **error);

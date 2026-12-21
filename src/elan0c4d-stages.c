@@ -2,12 +2,50 @@
 /*
  * Enroll stages, like a phone: capture a touch, report it to fprintd, wait
  * until the finger is lifted, again until ELAN_ENROLL_STAGES are accepted.
- * A touch with too little finger, or the same contact as the previous stage
- * (finger not moved), is reported as a retry and does not count.
+ * A touch with too little finger, the same contact as the previous stage
+ * (finger not moved), or an area that is already enrolled (the matcher finds
+ * it in an accepted touch) is reported as a retry and does not count.
  */
 #include "elan0c4d-enroll.h"
+#include "elan0c4d-match.h"
 
 enum { ENR_START, ENR_CAPTURE, ENR_JUDGE, ENR_LIFT, ENR_AGAIN, ENR_STATES };
+
+/* Retry if the touch shows an area the accepted touches already cover. */
+static GError *
+overlap_retry (FpiDeviceElan0c4d *self)
+{
+  ElanEnrollment *e = self->enrollment;
+  ElanFrame enrolled[ELAN_ENROLL_STAGES];
+  ElanFrame probe = { self->frame, self->background, ELAN_WIDTH, ELAN_HEIGHT };
+  g_autoptr(GError) error = NULL;
+  gint best = 0;
+
+  if (e->n == 0)
+    return NULL;
+  for (guint i = 0; i < e->n; i++)
+    enrolled[i] = (ElanFrame) { e->pixels[i], e->background[i], ELAN_WIDTH, ELAN_HEIGHT };
+  if (!elan_match_overlap (enrolled, e->n, &probe, &best, &error))
+    {
+      g_debug ("overlap check skipped: %s", error->message);
+      return NULL;
+    }
+  g_info ("touch overlap with the accepted touches: %d consistent matches (max %d)",
+          best, ELAN_ENROLL_OVERLAP_MAX);
+  if (best < ELAN_ENROLL_OVERLAP_MAX)
+    {
+      e->overlap_strikes = 0;
+      return NULL;
+    }
+  if (++e->overlap_strikes > ELAN_ENROLL_OVERLAP_STRIKES)
+    {
+      g_info ("accepting an overlapping touch after %d rejections in a row", ELAN_ENROLL_OVERLAP_STRIKES);
+      e->overlap_strikes = 0;
+      return NULL;
+    }
+  return fpi_device_retry_new_msg (FP_DEVICE_RETRY_REMOVE_FINGER,
+                                   "area already enrolled (%d consistent matches): move the finger", best);
+}
 
 /* NULL if the touch in self->frame (8-bit image in `image`) counts as a stage. */
 static GError *
@@ -24,7 +62,7 @@ stage_retry (FpiDeviceElan0c4d *self, const guint8 *image)
   if (similar >= ELAN_ENROLL_SIMILAR_MAX)
     return fpi_device_retry_new_msg (FP_DEVICE_RETRY_REMOVE_FINGER, "same touch as stage %u (%.2f)",
                                      e->n, similar);
-  return NULL;
+  return overlap_retry (self);
 }
 
 static void

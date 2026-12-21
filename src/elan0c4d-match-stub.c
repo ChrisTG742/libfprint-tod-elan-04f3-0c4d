@@ -22,3 +22,10 @@ elan_match_verify (const ElanFrame *frame, GBytes *tmpl, gboolean *matched, GErr
 {
   return not_supported (error, "verify");
 }
+
+gboolean
+elan_match_overlap (const ElanFrame *enrolled, guint n_enrolled, const ElanFrame *probe,
+                    gint *best, GError **error)
+{
+  return not_supported (error, "overlap");
+}
