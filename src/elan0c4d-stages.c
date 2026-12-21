@@ -53,12 +53,14 @@ stage_retry (FpiDeviceElan0c4d *self, const guint8 *image)
 {
   const ElanEnrollment *e = self->enrollment;
   gdouble coverage = self->assessment.coverage;
+  gdouble min_coverage = self->release == ELAN_RELEASE_0401 ? ELAN_ENROLL_COVERAGE_MIN_0401
+                                                            : ELAN_ENROLL_COVERAGE_MIN;
   gdouble similar = e->n ? elan_quality_similarity (e->normalized[e->n - 1], image, ELAN_PIXELS) : 0.0;
 
   g_info ("touch for stage %u: coverage %.2f, similarity to the previous %.2f", e->n + 1, coverage, similar);
-  if (coverage < ELAN_ENROLL_COVERAGE_MIN)
+  if (coverage < min_coverage)
     return fpi_device_retry_new_msg (FP_DEVICE_RETRY_CENTER_FINGER, "coverage %.2f below %.2f",
-                                     coverage, ELAN_ENROLL_COVERAGE_MIN);
+                                     coverage, min_coverage);
   if (similar >= ELAN_ENROLL_SIMILAR_MAX)
     return fpi_device_retry_new_msg (FP_DEVICE_RETRY_REMOVE_FINGER, "same touch as stage %u (%.2f)",
                                      e->n, similar);

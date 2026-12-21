@@ -6,6 +6,8 @@
 
 #define ELAN_ENROLL_STAGES 20
 #define ELAN_ENROLL_COVERAGE_MIN 0.8  /* a stage needs more finger than a usable frame (0.6) */
+/* rev 0x0401: 20 of 35 rejected touches had 0.70-0.79, and the template still verified 9/10 at 8 */
+#define ELAN_ENROLL_COVERAGE_MIN_0401 0.7
 #define ELAN_ENROLL_SIMILAR_MAX 0.9   /* correlation with the previous stage from which it is the same touch */
 /*
  * A touch whose best match with the touches already accepted reaches this
