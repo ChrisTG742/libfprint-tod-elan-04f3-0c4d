@@ -16,6 +16,7 @@ lift_check (FpiSsm *ssm, FpiDeviceElan0c4d *self, gint64 deadline_us)
   if (self->assessment.kind != ELAN_FRAME_FINGER)
     {
       g_info ("finger lifted (%s frame)", elan_frame_kind_name (self->assessment.kind));
+      fpi_device_report_finger_status_changes (FP_DEVICE (self), FP_FINGER_STATUS_NONE, FP_FINGER_STATUS_PRESENT);
       fpi_ssm_mark_completed (ssm);
     }
   else if (self->capture_timeout_ms > 0 && g_get_monotonic_time () >= deadline_us)

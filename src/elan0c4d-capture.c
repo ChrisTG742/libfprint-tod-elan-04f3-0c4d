@@ -32,7 +32,10 @@ capture_handler (FpiSsm *ssm, FpDevice *dev)
 
     case CAP_DECIDE:
       if (self->assessment.kind == ELAN_FRAME_FINGER)
-        fpi_ssm_mark_completed (ssm);
+        {
+          fpi_device_report_finger_status_changes (dev, FP_FINGER_STATUS_PRESENT, FP_FINGER_STATUS_NEEDED);
+          fpi_ssm_mark_completed (ssm);
+        }
       else if (elan_capture_left_ms (self) <= 0)
         fpi_ssm_mark_failed (ssm, elan_no_finger_error (self));
       else
@@ -40,6 +43,8 @@ capture_handler (FpiSsm *ssm, FpDevice *dev)
       break;
 
     case CAP_ARM:
+      /* Calibrated and armed: only now is a touch useful, so only now ask for one. */
+      fpi_device_report_finger_status_changes (dev, FP_FINGER_STATUS_NEEDED, FP_FINGER_STATUS_NONE);
       fpi_ssm_start_subsm (ssm, elan_arm_ssm_new (dev, NULL));
       break;
 
