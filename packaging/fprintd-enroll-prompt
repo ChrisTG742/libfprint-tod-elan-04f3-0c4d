@@ -1,0 +1,39 @@
+#!/bin/bash
+# SPDX-License-Identifier: LGPL-2.1-or-later
+# fprintd-enroll with "place / lift your finger" prompts, progress and hints.
+# fprintd publishes the driver's finger status as the D-Bus properties
+# finger-needed and finger-present; fprintd-enroll itself never shows them.
+# Usage: fprintd-enroll-prompt [same arguments as fprintd-enroll]
+
+STAGES=${STAGES:-20}
+
+gdbus monitor --system --dest net.reactivated.Fprint 2>/dev/null |
+  while IFS= read -r line; do
+    case "$line" in
+      *"'finger-needed': <true>"*)   printf '\e[1;32m>>> Place your finger on the sensor now\e[0m\n' ;;
+      *"'finger-present': <true>"*)  printf '\e[1;33m>>> Got it, lift your finger\e[0m\n' ;;
+      *"'finger-present': <false>"*) printf '>>> Finger lifted, wait...\n' ;;
+    esac
+  done &
+monitor=$!
+trap 'kill $monitor 2>/dev/null; pkill -P $monitor 2>/dev/null' EXIT
+
+sleep 0.3   # let the monitor attach before the first signal
+stdbuf -oL fprintd-enroll "$@" | while IFS= read -r line; do
+  printf '%s\n' "$line"
+  case "$line" in
+    *enroll-stage-passed*)
+      if [ -z "$checked" ]; then
+        # fprintd's own first step: is this finger already enrolled? (counted as an extra stage)
+        checked=1
+        printf '\e[1m    duplicate check passed, now %d touches\e[0m\n' "$STAGES"
+      else
+        done_stages=$(( ${done_stages:-0} + 1 ))
+        printf '\e[1m    %d/%d accepted\e[0m\n' "$done_stages" "$STAGES"
+      fi ;;
+    *enroll-remove-and-retry*)
+      printf '\e[1;31m    That area is already enrolled: use another part (tip, left edge, right edge)\e[0m\n' ;;
+    *enroll-finger-not-centered*)
+      printf '\e[1;31m    Cover the whole sensor: press flatter\e[0m\n' ;;
+  esac
+done
