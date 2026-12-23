@@ -30,12 +30,23 @@ struct _FpiDeviceElan0c4d
   guint16        release;              /* bcdDevice: selects the per-revision quirks */
   gboolean       claimed;              /* interface 0 is held by us */
   ElanEnrollment *enrollment;          /* stages of the running enroll, NULL otherwise */
+
+  /* Cancellation: transfers follow io_cancel; external cancels are forwarded to it. */
+  GCancellable  *io_cancel;
+  GCancellable  *external_cancel;      /* ref to the action cancellable we follow */
+  gulong         external_cancel_id;
+  gboolean       suspending;           /* suspend asked us to stop the running capture */
+  gboolean       paused;               /* verify/identify paused until resume */
 };
 
 /* Action entry points (elan0c4d-actions.c), installed as vfuncs by the class. */
 void elan_action_enroll (FpDevice *dev);
 void elan_action_verify (FpDevice *dev);
 void elan_action_identify (FpDevice *dev);
+
+/* Suspend pauses a running verify/identify capture until resume (elan0c4d-actions.c). */
+void elan_suspend (FpDevice *dev);
+void elan_resume (FpDevice *dev);
 
 /* Open: claim, initialize, calibrate. Close: best-effort cancel, release (elan0c4d-lifecycle.c). */
 void elan_open (FpDevice *dev);

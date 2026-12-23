@@ -3,8 +3,13 @@
 Languages: English first, then [Español](#español). License: LGPL-2.1-or-later.
 
 Makes the ELAN `04f3:0c4d` fingerprint reader (bcdDevice `0x2410`, Lenovo IdeaPad 5 14IAL7 and similar
-2022 Lenovo laptops; bcdDevice `0x0401`, Lenovo ThinkBook 14s Yoga ITL) work on Linux: enroll from KDE Plasma or GNOME settings, unlock the screen and use
-`sudo` with your finger. The password always keeps working.
+2022 Lenovo laptops; bcdDevice `0x0401`, Lenovo ThinkBook 14s Yoga ITL; bcdDevice `0x0187`,
+Lenovo XiaoXin Air 14ITL 2021) work on Linux: enroll from KDE Plasma or GNOME settings, unlock the
+screen and use `sudo` with your finger. The password always keeps working.
+
+This branch continues the [upstream project](https://github.com/andresgarcia0313/libfprint-tod-elan-04f3-0c4d)
+through the `pr/rev-0401` fork by ChrisTG742, and adds `0x0187` support plus suspend/resume handling
+for verify/identify.
 
 **Why:** with stock libfprint the built-in `elan` driver claims this reader but enrolling fails with
 "Calibration failed" or an unknown error (libfprint issues
@@ -15,9 +20,9 @@ Makes the ELAN `04f3:0c4d` fingerprint reader (bcdDevice `0x2410`, Lenovo IdeaPa
 ## 1. Check that you have this reader
 
     lsusb -d 04f3:0c4d                                   # must list the ELAN device
-    lsusb -v -d 04f3:0c4d 2>/dev/null | grep bcdDevice   # must say 24.10 or 4.01
+    lsusb -v -d 04f3:0c4d 2>/dev/null | grep bcdDevice   # must say 24.10, 4.01 or 1.87
 
-Other revisions are left alone (the module only claims `0x2410` and `0x0401`).
+Other revisions are left alone (the module only claims `0x2410`, `0x0401` and `0x0187`).
 
 ## 2. Install (Ubuntu 26.04, Kubuntu, amd64)
 
@@ -57,9 +62,9 @@ centered" means cover the whole sensor. Prints made with the old `elan` driver m
 - See what happened: `journalctl -u fprintd -b`; every step is logged in the `libfprint-elan0c4d`
   domain. For full detail: `sudo systemctl edit fprintd` and add `Environment=G_MESSAGES_DEBUG=all`
   under `[Service]`.
-- Known limitation: the driver has no suspend handler yet. If the laptop suspends while the lock
-  screen is waiting for a finger, use the password once after resume (or report what the journal
-  shows: `journalctl -u fprintd -b`).
+- Suspend/resume: a verify/identify capture waiting for a finger is paused on suspend and
+  restarted after resume, so fingerprint unlock can continue after waking the laptop. An
+  enrollment interrupted by suspend is cancelled by fprintd and must be started again.
 - Uninstall: `sudo pam-auth-update --remove fprintd-elan0c4d` (if enabled) and
   `sudo apt remove libfprint-2-tod1-elan0c4d`.
 
@@ -98,6 +103,19 @@ the command line and from Mint's Fingerprints app (Fingwit); the enrolled finger
 fresh touches (scores 6-32, median 26, threshold 8); other fingers 0 of 30 (scores 0-3); fingerprint
 unlock at the lock screen works.
 
+## Revision 0x0187 (Lenovo XiaoXin Air 14ITL 2021)
+
+`0x0187` uses the same 150x52 press sensor and non-SGX session route. `usb_discover` accepts it and
+it follows the `0x0401` rules for calibration (read the bridge mean and an empty frame, calibrate
+only when they differ by more than 500, poll every 50 ms) and enrollment coverage (0.70 minimum).
+The driver also installs libfprint `suspend`/`resume` handlers: a running verify/identify stops its
+transfers on suspend, keeps the action pending, and starts a fresh capture on resume; its own
+cancellable is reset for the new capture while external cancellation is still forwarded.
+
+Measured on one 0x0187 unit (Ubuntu 26.04.1, Linux 7.0.0-48, libfprint 1.95.1+tod1, fprintd 1.94.5):
+20-touch enrollment and `verify-match` work, as do fingerprint authentication for `sudo` and
+polkit dialogs. The test suite passes.
+
 ## Build from source
 
     sudo apt install libfprint-2-tod-dev libopencv-dev meson ninja-build
@@ -113,13 +131,15 @@ The tests use a scripted sensor and synthetic data (no biometric data) and pass 
 
 Idioma: es-CO
 
-**Guía rápida:** comprobar el lector (`lsusb -v -d 04f3:0c4d | grep bcdDevice` debe decir 24.10 o 4.01),
+**Guía rápida:** comprobar el lector (`lsusb -v -d 04f3:0c4d | grep bcdDevice` debe decir 24.10,
+4.01 o 1.87),
 instalar el `.deb` de Releases con `sudo apt install ./libfprint-2-tod1-elan0c4d_*_amd64.deb`, y
 registrar el dedo en Preferencias del sistema → Usuarios → "Configurar la autenticación por huella
 dactilar…" → Añadir. El detalle de cada paso está abajo.
 
-Módulo externo (TOD) de libfprint para el lector de huellas ELAN 04f3:0c4d, revisiones bcdDevice 0x2410 y
-0x0401 (Lenovo ThinkBook 14s Yoga ITL; ver la sección en inglés "Revision 0x0401").
+Módulo externo (TOD) de libfprint para el lector de huellas ELAN 04f3:0c4d, revisiones bcdDevice 0x2410,
+0x0401 (Lenovo ThinkBook 14s Yoga ITL) y 0x0187 (Lenovo XiaoXin Air 14ITL 2021; ver las secciones en
+inglés "Revision 0x0401" y "Revision 0x0187").
 Es la capa de protocolo portada a C desde la referencia en Python, más un comparador de puntos clave
 (SIFT y RANSAC con OpenCV, la misma técnica que el SIGFM de libfprint para sensores pequeños).
 
@@ -127,8 +147,8 @@ Es la capa de protocolo portada a C desde la referencia en Python, más un compa
 
 - Compila con `-Wall -Werror` y exporta `fpi_tod_shared_driver_get_type` (`nm -D` lo muestra).
 - Es un `FpDevice` (no `FpImageDevice`): el sensor es de 150x52 y bozorth no sirve.
-- `usb_discover` devuelve 100 solo si `g_usb_device_get_release()` es 0x2410 o 0x0401; en otra revisión devuelve 0.
-- En 0x0401 la calibración solo se hace cuando la media del puente (`40 24`) se aleja más de 500 de un
+- `usb_discover` devuelve 100 solo si `g_usb_device_get_release()` es 0x2410, 0x0401 o 0x0187; en otra revisión devuelve 0.
+- En 0x0401 y 0x0187 la calibración solo se hace cuando la media del puente (`40 24`) se aleja más de 500 de un
   cuadro vacío, nunca con el dedo puesto, y se consulta cada 50 ms (como el driver `elan` de libfprint);
   el enroll acepta cobertura desde 0,70.
 - Probado contra el lector real: un enroll completo (entonces de 12 toques), sin errores ni reinicios USB. Las pruebas
@@ -169,9 +189,9 @@ Las huellas registradas con el driver `elan` de fábrica no sirven con este: hay
 - Ver qué pasó: `journalctl -u fprintd -b`; cada paso queda en el dominio `libfprint-elan0c4d`. Para el
   detalle completo: `sudo systemctl edit fprintd` y añadir `Environment=G_MESSAGES_DEBUG=all` en
   `[Service]`.
-- Limitación conocida: el driver todavía no maneja la suspensión. Si el equipo se suspende mientras la
-  pantalla de bloqueo espera el dedo, al volver usa la contraseña una vez (o reporta lo que muestre
-  `journalctl -u fprintd -b`).
+- Suspensión/reanudación: una captura de verify/identify que espera un dedo se pausa al suspender y
+  se reinicia al reanudar, para que el desbloqueo con huella siga funcionando tras despertar. Un
+  enroll interrumpido por la suspensión lo cancela fprintd y hay que iniciarlo de nuevo.
 - La pantalla de inicio (SDDM) todavía no admite huella en KDE (bug
   [506025](https://bugs.kde.org/show_bug.cgi?id=506025), previsto en Plasma Login Manager 6.8).
 
@@ -263,3 +283,4 @@ equipo; esos toques nunca entran al repositorio.
 | 0.3.0 | 2026-10-13 | Comparador SIFT y RANSAC con OpenCV; plantilla sin imágenes; medido en el lector real; paquete .deb y perfil PAM; README bilingüe (inglés y español) |
 | 0.3.1 | 2026-10-13 | El resultado de cada toque queda en el journal (puntaje, nunca la imagen); el paquete fija la serie de libfprint con la que se probó |
 | 0.4.0 | 2026-10-13 | El registro pide 20 toques en vez de 12: la aceptación de un toque sube de 60 % a 76 % (medido); las huellas de 12 toques siguen valiendo |
+| 0.5.0 | 2026-12-23 | Revisión 0x0187 (Lenovo XiaoXin Air 14ITL 2021) y manejo de suspensión/reanudación en verify/identify |

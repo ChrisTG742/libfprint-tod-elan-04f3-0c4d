@@ -58,6 +58,13 @@ FpiSsm *elan_arm_ssm_new (FpDevice *dev, gconstpointer arg);      /* SSO, releas
 FpiSsm *elan_capture_ssm_new (FpDevice *dev);
 FpiSsm *elan_lift_ssm_new (FpDevice *dev, gconstpointer arg);     /* frames until no finger is seen */
 
+/* Cancellation of the running action (elan0c4d-io.c): transfers use io_cancel;
+ * external cancellation of the action is forwarded to it. */
+void         elan_action_begin (FpDevice *dev);
+void         elan_io_begin (FpDevice *dev);
+void         elan_io_end (FpDevice *dev);
+GCancellable *elan_io_cancellable (FpDevice *dev);
+
 /* Time left of the current capture attempt and the error raised when it runs out. */
 gint64  elan_capture_left_ms (const FpiDeviceElan0c4d *self);
 GError *elan_no_finger_error (const FpiDeviceElan0c4d *self);

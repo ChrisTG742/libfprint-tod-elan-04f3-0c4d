@@ -32,7 +32,7 @@ typedef struct
 static gboolean
 uses_need_check (const FpiDeviceElan0c4d *self)
 {
-  return self->release == ELAN_RELEASE_0401;
+  return self->release == ELAN_RELEASE_0401 || self->release == ELAN_RELEASE_0187;
 }
 
 static guint

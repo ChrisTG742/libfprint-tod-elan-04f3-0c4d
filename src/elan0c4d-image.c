@@ -62,7 +62,7 @@ image_handler (FpiSsm *ssm, FpDevice *dev)
       transfer->ssm = ssm;
       transfer->short_is_error = FALSE;
       fpi_usb_transfer_fill_bulk (transfer, ELAN_EP_IMG, ELAN_RAW_SIZE - img->got);
-      fpi_usb_transfer_submit (transfer, ELAN_IMAGE_TIMEOUT_MS, fpi_device_get_cancellable (dev),
+      fpi_usb_transfer_submit (transfer, ELAN_IMAGE_TIMEOUT_MS, elan_io_cancellable (dev),
                                image_read_cb, NULL);
       break;
 

@@ -70,7 +70,7 @@ cmd_handler (FpiSsm *ssm, FpDevice *dev)
     {
       fpi_usb_transfer_fill_bulk (transfer, cmd->ep_in, cmd->in_max);
       fpi_usb_transfer_submit (g_steal_pointer (&transfer), cmd->timeout_ms,
-                               cmd->cancellable ? fpi_device_get_cancellable (dev) : NULL,
+                               elan_io_cancellable (dev),
                                cmd_read_cb, NULL);
     }
 }

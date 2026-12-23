@@ -34,15 +34,18 @@ enroll_done (FpiSsm *ssm, FpDevice *dev, GError *error)
     {
       fpi_device_get_enroll_data (dev, &print);
       elan_print_store (print, e, tmpl);
+      elan_io_end (dev);
       fpi_device_enroll_complete (dev, g_object_ref (print), NULL);
       return;
     }
   elan_log_error ("enroll", error);
+  elan_io_end (dev);
   fpi_device_enroll_complete (dev, NULL, elan_error_to_device (error));
 }
 
 void
 elan_action_enroll (FpDevice *dev)
 {
+  elan_action_begin (dev);
   fpi_ssm_start (elan_stages_ssm_new (dev), enroll_done);
 }

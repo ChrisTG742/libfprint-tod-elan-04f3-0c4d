@@ -39,6 +39,7 @@ test_release_score (void)
 {
   g_assert_cmpint (elan_release_score (0x2410), ==, 100);
   g_assert_cmpint (elan_release_score (0x0401), ==, 100);
+  g_assert_cmpint (elan_release_score (0x0187), ==, 100);
   g_assert_cmpint (elan_release_score (0x2411), ==, 0);
   g_assert_cmpint (elan_release_score (0x0400), ==, 0);
   g_assert_cmpint (elan_release_score (0x2400), ==, 0);

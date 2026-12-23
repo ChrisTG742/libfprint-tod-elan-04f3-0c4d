@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: LGPL-2.1-or-later */
 /*
- * TOD module for the ELAN 04f3:0c4d reader, bcdDevice 0x2410 and 0x0401. It is an
+ * TOD module for the ELAN 04f3:0c4d reader, bcdDevice 0x2410, 0x0401 and 0x0187. It is an
  * FpDevice (not an FpImageDevice): the sensor is 150x52 and the bozorth
  * matcher of libfprint does not work on it.
  */
@@ -38,6 +38,7 @@ static void
 fpi_device_elan0c4d_finalize (GObject *object)
 {
   g_clear_pointer (&FPI_DEVICE_ELAN0C4D (object)->enrollment, g_free);
+  elan_io_end (FP_DEVICE (object));
   G_OBJECT_CLASS (fpi_device_elan0c4d_parent_class)->finalize (object);
 }
 
@@ -62,6 +63,8 @@ fpi_device_elan0c4d_class_init (FpiDeviceElan0c4dClass *klass)
   cls->enroll = elan_action_enroll;
   cls->verify = elan_action_verify;
   cls->identify = elan_action_identify;
+  cls->suspend = elan_suspend;
+  cls->resume = elan_resume;
   fpi_device_class_auto_initialize_features (cls);
 }
 

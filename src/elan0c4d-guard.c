@@ -13,5 +13,6 @@ elan_cmd_is_forbidden (const guint8 *cmd, gsize len)
 gint
 elan_release_score (guint16 release)
 {
-  return (release == ELAN_RELEASE || release == ELAN_RELEASE_0401) ? 100 : 0;
+  return (release == ELAN_RELEASE || release == ELAN_RELEASE_0401 ||
+          release == ELAN_RELEASE_0187) ? 100 : 0;
 }
