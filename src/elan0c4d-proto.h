@@ -13,6 +13,7 @@
 #define ELAN_PID 0x0c4d
 #define ELAN_RELEASE 0x2410
 #define ELAN_RELEASE_0401 0x0401   /* ThinkBook 14s Yoga ITL: same geometry and session route */
+#define ELAN_RELEASE_0187 0x0187   /* Lenovo XiaoXin Air 14ITL 2021 */
 
 #define ELAN_EP_OUT 0x01
 #define ELAN_EP_IMG 0x82

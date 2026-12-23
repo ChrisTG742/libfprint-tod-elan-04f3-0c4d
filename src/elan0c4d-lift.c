@@ -31,7 +31,7 @@ lift_handler (FpiSsm *ssm, FpDevice *dev)
 {
   const gint64 *deadline_us = fpi_ssm_get_data (ssm);
 
-  if (g_cancellable_is_cancelled (fpi_device_get_cancellable (dev)))
+  if (g_cancellable_is_cancelled (elan_io_cancellable (dev)))
     fpi_ssm_mark_failed (ssm, g_error_new_literal (G_IO_ERROR, G_IO_ERROR_CANCELLED,
                                                    "cancelled while waiting for the finger to lift"));
   else if (fpi_ssm_get_cur_state (ssm) == LIFT_FRAME)

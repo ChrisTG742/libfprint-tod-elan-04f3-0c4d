@@ -45,5 +45,5 @@ elan_wait_read (FpiSsm *ssm, FpDevice *dev, gint64 left_ms)
   transfer->ssm = ssm;
   transfer->short_is_error = FALSE;
   fpi_usb_transfer_fill_bulk (transfer, ELAN_EP_INFO, ELAN_RESP_MAX);
-  fpi_usb_transfer_submit (transfer, left_ms, fpi_device_get_cancellable (dev), wait_read_cb, NULL);
+  fpi_usb_transfer_submit (transfer, left_ms, elan_io_cancellable (dev), wait_read_cb, NULL);
 }

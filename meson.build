@@ -1,5 +1,5 @@
 project('tod-elan0c4d', 'c', 'cpp',
-  version: '0.4.0',
+  version: '0.5.0',
   license: 'LGPL-2.1-or-later',
   meson_version: '>= 1.0',
   default_options: ['c_std=gnu11', 'cpp_std=c++17', 'warning_level=1', 'werror=true'])
@@ -30,7 +30,8 @@ driver_sources = pure_sources + files(
   'src/elan0c4d-actions.c', 'src/elan0c4d-arm.c', 'src/elan0c4d-calibrate.c',
   'src/elan0c4d-capture.c', 'src/elan0c4d-cmd.c', 'src/elan0c4d-driver.c',
   'src/elan0c4d-enroll.c', 'src/elan0c4d-error.c', 'src/elan0c4d-frame.c',
-  'src/elan0c4d-image.c', 'src/elan0c4d-init.c', 'src/elan0c4d-lifecycle.c',
+  'src/elan0c4d-image.c', 'src/elan0c4d-init.c', 'src/elan0c4d-io.c',
+  'src/elan0c4d-lifecycle.c',
   'src/elan0c4d-lift.c', 'src/elan0c4d-log.c', 'src/elan0c4d-prepare.c',
   'src/elan0c4d-print.c', 'src/elan0c4d-recover.c', 'src/elan0c4d-retry.c',
   'src/elan0c4d-script.c', 'src/elan0c4d-stages.c', 'src/elan0c4d-try.c',

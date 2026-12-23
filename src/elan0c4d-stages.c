@@ -53,7 +53,7 @@ stage_retry (FpiDeviceElan0c4d *self, const guint8 *image)
 {
   const ElanEnrollment *e = self->enrollment;
   gdouble coverage = self->assessment.coverage;
-  gdouble min_coverage = self->release == ELAN_RELEASE_0401 ? ELAN_ENROLL_COVERAGE_MIN_0401
+  gdouble min_coverage = (self->release == ELAN_RELEASE_0401 || self->release == ELAN_RELEASE_0187) ? ELAN_ENROLL_COVERAGE_MIN_0401
                                                             : ELAN_ENROLL_COVERAGE_MIN;
   gdouble similar = e->n ? elan_quality_similarity (e->normalized[e->n - 1], image, ELAN_PIXELS) : 0.0;
 
